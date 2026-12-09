@@ -134,7 +134,7 @@ bool Duco::fetch_pool_node() {
 
   esp_err_t err = esp_http_client_open(client, 0);
   if (err != ESP_OK) {
-    ESP_LOGW(TAG, "Сonnection to %s failed: %s", poolpicker_url, esp_err_to_name(err));
+    ESP_LOGW(TAG, "Connection to %s failed: %s", poolpicker_url, esp_err_to_name(err));
     esp_http_client_cleanup(client);
     this->status_set_warning();
     return false;
