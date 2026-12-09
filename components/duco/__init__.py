@@ -132,7 +132,7 @@ FILTER_SOURCE_FILES = filter_source_files_from_platform(
 )
 
 
-async def to_code(config) -> None:
+async def to_code(config) -> None:  # noqa: C901, PLR0912, PLR0915
     """Code generation entry point."""
     var = cg.new_Pvariable(config[CONF_ID])
 
