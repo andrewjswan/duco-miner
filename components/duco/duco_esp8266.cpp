@@ -99,6 +99,7 @@ bool Duco::fetch_pool_node() {
     if (json_body.length() > 3072)
       return false;
   }
+  container->end();
 
   if (json_body.empty())
     return false;

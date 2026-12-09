@@ -5,7 +5,7 @@ import logging
 import esphome.codegen as cg
 import esphome.config_validation as cv
 from esphome import automation
-from esphome.components import ota, sensor, socket
+from esphome.components import esp32, ota, sensor, socket
 from esphome.components.esp32 import (
     VARIANT_ESP32C2,
     VARIANT_ESP32C3,
@@ -13,7 +13,7 @@ from esphome.components.esp32 import (
     VARIANT_ESP32C6,
     VARIANT_ESP32C61,
     VARIANT_ESP32H2,
-    # VARIANT_ESP32H21,
+    VARIANT_ESP32H21,
     VARIANT_ESP32S2,
     get_esp32_variant,
 )
@@ -45,7 +45,7 @@ single_core_variants = (
     VARIANT_ESP32C6,
     VARIANT_ESP32C61,
     VARIANT_ESP32H2,
-    # VARIANT_ESP32H21,
+    VARIANT_ESP32H21,
     VARIANT_ESP32S2,
 )
 
@@ -132,7 +132,7 @@ FILTER_SOURCE_FILES = filter_source_files_from_platform(
 )
 
 
-async def to_code(config) -> None:
+async def to_code(config) -> None:  # noqa: C901, PLR0912, PLR0915
     """Code generation entry point."""
     var = cg.new_Pvariable(config[CONF_ID])
 
@@ -159,6 +159,21 @@ async def to_code(config) -> None:
         variant = get_esp32_variant()
         is_single_core = variant in single_core_variants
         cg.add_define("DUCO_START_DIFF", "ESP32S" if is_single_core else "ESP32")
+
+        if hasattr(esp32, "request_tls"):
+            esp32.request_tls()
+        elif hasattr(esp32, "include_builtin_idf_component"):
+            esp32.include_builtin_idf_component("esp-tls")
+        if hasattr(esp32, "include_builtin_idf_component"):
+            esp32.include_builtin_idf_component("esp_http_client")
+        if hasattr(esp32, "add_idf_sdkconfig_option"):
+            esp32.add_idf_sdkconfig_option("CONFIG_MBEDTLS_TLS_ENABLED", value=True)
+
+        cg.add_define("USE_DUCO_CERT_BUNDLE")
+        if hasattr(esp32, "require_certificate_bundle"):
+            esp32.require_certificate_bundle()
+        elif hasattr(esp32, "require_full_certificate_bundle"):
+            esp32.require_full_certificate_bundle()
 
     if config[CONF_ENABLE_MIMICRY]:
         cg.add_define("OFFICIAL_VERSION", "4.3")
