@@ -175,11 +175,11 @@ void MiningJob::submit(uint32_t counter, uint32_t hashrate, float elapsed_time_s
   }
 
   if (is_good) {
-    ESP_LOGI(TAG, "Core [%d] - %s share #%d (%lu) hashrate: %.2f kH/s (%.2fs) Ping: %lums (%s)", this->core,
+    ESP_LOGI(TAG, "Core [%d] - %s share #%lu (%lu) hashrate: %.2f kH/s (%.2fs) Ping: %lums (%s)", this->core,
              this->client_buffer.c_str(), this->share_count.load(), counter, hashrate / 1000.0f, elapsed_time_s,
              this->ping.load(), this->config->node_id.c_str());
   } else {
-    ESP_LOGW(TAG, "Core [%d] - %s share #%d (%lu) hashrate: %.2f kH/s (%.2fs) Ping: %lums (%s)", this->core,
+    ESP_LOGW(TAG, "Core [%d] - %s share #%lu (%lu) hashrate: %.2f kH/s (%.2fs) Ping: %lums (%s)", this->core,
              this->client_buffer.c_str(), this->share_count.load(), counter, hashrate / 1000.0f, elapsed_time_s,
              this->ping.load(), this->config->node_id.c_str());
   }
