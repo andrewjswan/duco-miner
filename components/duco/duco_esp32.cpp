@@ -13,6 +13,10 @@
 #include <esp_http_client.h>
 #include <soc/soc_caps.h>
 
+#ifdef USE_DUCO_CERT_BUNDLE
+#include "esp_crt_bundle.h"
+#endif
+
 namespace esphome::duco {
 
 void Duco::loop() {
@@ -115,7 +119,9 @@ bool Duco::fetch_pool_node() {
   config.method = HTTP_METHOD_GET;
   config.timeout_ms = 5000;
   config.user_agent = user_agent.c_str();
-  config.skip_cert_common_name_check = true;
+#ifdef USE_DUCO_CERT_BUNDLE
+  config.crt_bundle_attach = esp_crt_bundle_attach;
+#endif
 
   esp_http_client_handle_t client = esp_http_client_init(&config);
   if (client == nullptr) {
