@@ -117,7 +117,7 @@ bool Duco::fetch_pool_node() {
   esp_http_client_config_t config = {};
   config.url = poolpicker_url;
   config.method = HTTP_METHOD_GET;
-  config.timeout_ms = 5000;
+  config.timeout_ms = POOLPICKER_TIMEOUT_MS;
   config.user_agent = user_agent.c_str();
 #ifdef USE_DUCO_CERT_BUNDLE
   config.crt_bundle_attach = esp_crt_bundle_attach;
