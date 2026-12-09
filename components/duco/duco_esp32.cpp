@@ -5,14 +5,13 @@
 #include "esphome/core/defines.h"
 #include "esphome/core/log.h"
 #include "esphome/components/network/util.h"
-#include "esphome/components/socket/socket.h"
 #include "esphome/components/json/json_util.h"
 
 #include <algorithm>
 #include <cctype>
 
+#include <esp_http_client.h>
 #include <soc/soc_caps.h>
-#include <lwip/netdb.h>
 
 namespace esphome::duco {
 
@@ -108,142 +107,76 @@ bool Duco::fetch_pool_node() {
   ESP_LOGI(TAG, "Fetching active node from Poolpicker...");
   this->configuration->is_ready = false;
 
-  struct addrinfo hints;
-  struct addrinfo *res = nullptr;
-  std::memset(&hints, 0, sizeof(hints));
-  hints.ai_family = AF_INET;
-  hints.ai_socktype = SOCK_STREAM;
+  const char *poolpicker_url = "https://server.duinocoin.com/getPool";
+  std::string user_agent = "esphome/" + esphome::App.get_name() + " (" + DUCO_VERSION + ")";
 
-  const char *poolpicker_url = "server.duinocoin.com";
-  int16_t err = getaddrinfo(poolpicker_url, nullptr, &hints, &res);
-  if (err != 0 || res == nullptr) {
-    ESP_LOGW(TAG, "DNS Resolution failed for %s, error: %d", poolpicker_url, err);
-    if (res != nullptr) {
-      freeaddrinfo(res);
-    }
-    this->configuration->is_ready = false;
+  esp_http_client_config_t config = {};
+  config.url = poolpicker_url;
+  config.method = HTTP_METHOD_GET;
+  config.timeout_ms = 5000;
+  config.user_agent = user_agent.c_str();
+  config.skip_cert_common_name_check = true;
+
+  esp_http_client_handle_t client = esp_http_client_init(&config);
+  if (client == nullptr) {
+    ESP_LOGE(TAG, "Failed to initialize HTTP Client");
     this->status_set_warning();
     return false;
   }
 
-  std::unique_ptr<esphome::socket::Socket> sock = esphome::socket::socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
-  if (sock == nullptr) {
-    ESP_LOGW(TAG, "Failed to create socket (errno: %d)", errno);
-    freeaddrinfo(res);
-    this->configuration->is_ready = false;
+  esp_http_client_set_header(client, "Accept", "application/json");
+
+  esp_err_t err = esp_http_client_open(client, 0);
+  if (err != ESP_OK) {
+    ESP_LOGW(TAG, "Сonnection to %s failed: %s", poolpicker_url, esp_err_to_name(err));
+    esp_http_client_cleanup(client);
     this->status_set_warning();
     return false;
   }
 
-  sock->setblocking(false);
+  int64_t content_length = esp_http_client_fetch_headers(client);
+  int status_code = esp_http_client_get_status_code(client);
 
-  struct sockaddr_in s_addr{};
-  s_addr.sin_family = AF_INET;
-  s_addr.sin_port = htons(80);
-  s_addr.sin_addr.s_addr = ((struct sockaddr_in *) res->ai_addr)->sin_addr.s_addr;
-
-  freeaddrinfo(res);
-
-  bool connected = false;
-  int16_t conn_res = sock->connect((struct sockaddr *) &s_addr, sizeof(s_addr));
-
-  if (conn_res == 0) {
-    ESP_LOGD(TAG, "Successfully connected to %s!", poolpicker_url);
-    connected = true;
-  } else if (conn_res < 0 && errno == EINPROGRESS) {
-    struct pollfd pfd;
-    pfd.fd = sock->get_fd();
-    pfd.events = POLLOUT;
-
-    int16_t ready = poll(&pfd, 1, 1500);
-    if (ready > 0) {
-      int16_t so_error;
-      socklen_t len = sizeof(so_error);
-      getsockopt(pfd.fd, SOL_SOCKET, SO_ERROR, &so_error, &len);
-
-      if (so_error == 0) {
-        ESP_LOGD(TAG, "Successfully connected via Poll to %s!", poolpicker_url);
-        connected = true;
-      } else {
-        ESP_LOGW(TAG, "Connection to %s Error after Poll: %d", poolpicker_url, so_error);
-      }
-    } else if (ready == 0) {
-      ESP_LOGW(TAG, "Connection to %s Connection timeout...", poolpicker_url);
-    } else {
-      ESP_LOGW(TAG, "Connection to %s Poll system error: %d", poolpicker_url, errno);
-    }
-  } else {
-    ESP_LOGW(TAG, "Connection to %s Failed immediately, errno: %d", poolpicker_url, errno);
-  }
-
-  if (!connected) {
-    sock.reset();
-    this->configuration->is_ready = false;
+  if (status_code == 429) {
+    ESP_LOGE(TAG, "Rate limit exceeded (429)!");
+    esp_http_client_close(client);
+    esp_http_client_cleanup(client);
     this->status_set_warning();
     return false;
   }
 
-  std::string http_request = "GET /getPool HTTP/1.1\r\n"
-                             "Host: server.duinocoin.com\r\n"
-                             "User-Agent: esphome/" +
-                             esphome::App.get_name() + " (" + DUCO_VERSION +
-                             ")\r\n"
-                             "Accept: application/json\r\n"
-                             "Connection: close\r\n\r\n";
-
-  if (sock->send(http_request.c_str(), http_request.length(), 0) < 0) {
-    ESP_LOGW(TAG, "Failed to send HTTP request payload");
-    sock.reset();
-    this->configuration->is_ready = false;
+  if (status_code != 200) {
+    ESP_LOGW(TAG, "Unexpected status code from Poolpicker: %d", status_code);
+    esp_http_client_close(client);
+    esp_http_client_cleanup(client);
     this->status_set_warning();
     return false;
   }
 
-  sock->setblocking(true);
+  std::string json_body;
+  if (content_length > 0 && content_length <= 3072) {
+    json_body.reserve(content_length);
+  }
 
-  struct timeval tv;
-  tv.tv_sec = 1;
-  tv.tv_usec = 500000;
-  sock->setsockopt(SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv));
-
-  std::string response;
   char recv_buffer[128];
-  ssize_t bytes_received = 0;
-
-  while ((bytes_received = sock->read(recv_buffer, sizeof(recv_buffer) - 1)) > 0) {
-    response.append(recv_buffer, bytes_received);
-
-    if (response.length() >= 12 && response.find("HTTP/") == 0) {
-      if (response.find("HTTP/1.1 429") == 0) {
-        ESP_LOGE(TAG, "Rate limit exceeded!");
-        break;
-      }
-    }
-
-    if (response.length() > 3072) {
-      ESP_LOGE(TAG, "HTTP Response too large. Potential memory flood protected.");
+  int bytes_read = 0;
+  while ((bytes_read = esp_http_client_read(client, recv_buffer, sizeof(recv_buffer) - 1)) > 0) {
+    json_body.append(recv_buffer, bytes_read);
+    if (json_body.length() > 3072) {
+      ESP_LOGE(TAG, "Response too large. Potential memory flood protected.");
       break;
     }
   }
-  sock.reset();
 
-  size_t headers_end = response.find("\r\n\r\n");
-  if (headers_end == std::string::npos) {
-    headers_end = response.find("\n\n");
-  }
-  if (headers_end == std::string::npos) {
-    headers_end = 0;
-  }
+  esp_http_client_close(client);
+  esp_http_client_cleanup(client);
 
-  size_t json_start = response.find('{', headers_end);
-  if (json_start == std::string::npos) {
-    ESP_LOGE(TAG, "Invalid HTTP response: Genuine JSON payload not found.");
-    this->configuration->is_ready = false;
+  if (json_body.empty() || json_body.length() > 3072) {
+    ESP_LOGE(TAG, "Invalid or empty response body.");
     this->status_set_warning();
     return false;
   }
 
-  std::string json_body = response.substr(json_start);
   ESP_LOGD(TAG, "Extracted genuine JSON: %s", json_body.c_str());
 
   bool parse_success = esphome::json::parse_json(json_body, [this](JsonObject root) -> bool {
