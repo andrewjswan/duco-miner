@@ -53,6 +53,8 @@ version-resolver:
 template: |
   ## What's Changed
 
+  [![Downloads](https://img.shields.io/github/downloads/$OWNER/$REPOSITORY/v$RESOLVED_VERSION/total)](https://github.com/$OWNER/$REPOSITORY/releases/tag/v$RESOLVED_VERSION)
+
   $CHANGES
 
   ## 🤝 Support
