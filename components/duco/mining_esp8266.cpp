@@ -37,7 +37,7 @@ void MiningJob::connectToNode() {
     this->client_sock.stop();
     delay(2000);
 
-    if (millis() - stopWatch > 100000) {
+    if (millis() - stopWatch > 50000) {
       ESP_LOGE(TAG, "Core [%d] - Critical connection timeout. Resetting configuration...", this->core);
       this->config->is_ready = false;
       delay(100);
