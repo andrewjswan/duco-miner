@@ -34,6 +34,12 @@ void MiningJob::connectToNode() {
     this->client_sock = esphome::socket::socket_ip(SOCK_STREAM, 0);
     this->client_sock->setblocking(true);
 
+    struct timeval tv;
+    tv.tv_sec = 10;
+    tv.tv_usec = 0;
+    this->client_sock->setsockopt(SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv));
+    this->client_sock->setsockopt(SOL_SOCKET, SO_SNDTIMEO, &tv, sizeof(tv));
+
     struct sockaddr_in server_addr;
     socklen_t len = esphome::socket::set_sockaddr((struct sockaddr *) &server_addr, sizeof(server_addr),
                                                   this->config->host.c_str(), this->config->port);
