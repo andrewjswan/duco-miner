@@ -1,6 +1,6 @@
 substitutions:
   project_name: "ajs.DucoMiner"
-  project_version: "1.5.7"
+  project_version: "1.5.9"
 
 esphome:
   name: "${name}"
