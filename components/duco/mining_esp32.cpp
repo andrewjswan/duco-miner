@@ -56,8 +56,8 @@ void MiningJob::connectToNode() {
     this->client_sock.reset();
     vTaskDelay(pdMS_TO_TICKS(2000));
 
-    // Global watchdog protection: if node is totally down for 100 seconds, reseting configuration
-    if (millis() - stopWatch > 100000) {
+    // Global watchdog protection: if node is totally down for 50 seconds, reseting configuration
+    if (millis() - stopWatch > 50000) {
       ESP_LOGE(TAG, "Core [%d] - Critical connection timeout. Resetting configuration...", this->core);
       this->config->is_ready = false;  // Invalidate config so loop() can fetch a new one if it recovers
       vTaskDelay(pdMS_TO_TICKS(100));  // Give time for logs to print
