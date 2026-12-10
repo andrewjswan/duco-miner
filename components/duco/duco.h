@@ -34,7 +34,7 @@
 namespace esphome::duco {
 
 static const char *const TAG = "duco";
-static const char *const DUCO_VERSION = "2026.12.1";
+static const char *const DUCO_VERSION = "2026.12.5";
 
 inline constexpr uint32_t CHECK_INTERVAL = 60000;
 inline constexpr uint32_t UPDATE_INTERVAL = 15000;
