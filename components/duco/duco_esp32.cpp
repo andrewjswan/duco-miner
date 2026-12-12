@@ -3,6 +3,7 @@
 
 #include "esphome/core/application.h"
 #include "esphome/core/defines.h"
+#include "esphome/core/helpers.h"
 #include "esphome/core/log.h"
 #include "esphome/components/network/util.h"
 #include "esphome/components/json/json_util.h"
@@ -24,6 +25,7 @@ void Duco::loop() {
 
   if (!network::is_connected()) {
     this->configuration->is_ready = false;
+    this->fetch_scheduled_ = false;
     return;
   }
 
@@ -44,10 +46,17 @@ void Duco::loop() {
   if (this->configuration->is_ready)
     return;
 
-  if (this->last_fetch_time_ != 0 && (current_time - this->last_fetch_time_ < CHECK_INTERVAL)) {
+  if (!this->fetch_scheduled_) {
+    this->fetch_scheduled_ = true;
+    this->last_fetch_time_ = current_time;
+    this->fetch_interval_ = 2000U + (random_uint32() % 13001U);  // 2..15 s cold-start jitter
+    return;
+  }
+  if (current_time - this->last_fetch_time_ < this->fetch_interval_) {
     return;
   }
   this->last_fetch_time_ = current_time;
+  this->fetch_interval_ = CHECK_INTERVAL + (random_uint32() % 15001U);  // base + 0..15 s jitter
   this->fetch_pool_node();
 }
 

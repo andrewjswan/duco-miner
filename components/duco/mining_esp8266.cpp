@@ -33,10 +33,10 @@ void MiningJob::connectToNode() {
       break;
     }
 
-    ESP_LOGW(TAG, "Core [%d] - Connection to %s:%u failed, retrying in 2 seconds...", this->core,
+    ESP_LOGW(TAG, "Core [%d] - Connection to %s:%u failed, retrying in 5 seconds...", this->core,
              this->config->host.c_str(), this->config->port);
     this->client_sock.stop();
-    delay(2000);
+    delay(5000);
 
     if (millis() - stopWatch > 50000) {
       ESP_LOGE(TAG, "Core [%d] - Critical connection timeout. Resetting configuration...", this->core);

@@ -51,11 +51,11 @@ void MiningJob::connectToNode() {
       break;
     }
 
-    // If connection failed, log it, free the socket pointer and sleep for 2 seconds
-    ESP_LOGW(TAG, "Core [%d] - Connection to %s:%u failed, retrying in 2 seconds...", this->core,
+    // If connection failed, log it, free the socket pointer and sleep for 5 seconds
+    ESP_LOGW(TAG, "Core [%d] - Connection to %s:%u failed, retrying in 5 seconds...", this->core,
              this->config->host.c_str(), this->config->port);
     this->client_sock.reset();
-    vTaskDelay(pdMS_TO_TICKS(2000));
+    vTaskDelay(pdMS_TO_TICKS(5000));
 
     // Global watchdog protection: if node is totally down for 50 seconds, reseting configuration
     if (millis() - stopWatch > 50000) {
