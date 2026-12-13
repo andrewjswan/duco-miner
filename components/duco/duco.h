@@ -138,6 +138,9 @@ class Duco : public Component
   uint32_t last_check_time_{0};
   uint32_t last_sensor_update_{0};
 
+  bool fetch_scheduled_{false};
+  uint32_t fetch_interval_{0};
+
 #if defined(USE_ESP32)
   TaskHandle_t miner_handles[SOC_CPU_CORES_NUM]{nullptr};
 #endif
