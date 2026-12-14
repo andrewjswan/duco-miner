@@ -1,5 +1,31 @@
 # Changelog
 
+## [v1.5.9](https://github.com/andrewjswan/duco-miner/commits/v1.5.5/compare/v1.5.7...v1.5.9) - 2026-12-14
+
+### What's Changed
+
+[![Downloads](https://img.shields.io/github/downloads/andrewjswan/duco-miner/v1.6.0/total)](https://github.com/andrewjswan/duco-miner/releases/tag/v1.6.0)
+
+### 💎 Duino-Coin (DUCO) Miner
+
+- Bump version to `1.5.9` @andrewjswan (https://github.com/andrewjswan/duco-miner/pull/30)
+
+### 🧩 DUCO Component
+
+- Add jitter to Poolpicker requests @andrewjswan (https://github.com/andrewjswan/duco-miner/pull/31)
+- Bump version to `2026.12.5` @andrewjswan (https://github.com/andrewjswan/duco-miner/pull/29)
+- Include target host and port in connection failure log messages @andrewjswan (https://github.com/andrewjswan/duco-miner/pull/28)
+- Reduce node connection watchdog timeout from 100s to 50s to prevent race condition with poolpicker @andrewjswan (https://github.com/andrewjswan/duco-miner/pull/27)
+- Add SO_RCVTIMEO and SO_SNDTIMEO socket timeouts to prevent blocking hangs in mining_esp32.cpp @andrewjswan (https://github.com/andrewjswan/duco-miner/pull/26)
+
+### 🤝 Support
+
+If you like the project, you can support it with a star ⭐ on GitHub.
+
+### 📝 Changelog
+
+**Full Changelog**: https://github.com/andrewjswan/duco-miner/compare/v1.5.7...v1.5.9
+
 ## [v1.5.7](https://github.com/andrewjswan/duco-miner/commits/v1.5.5/compare/v1.5.5...v1.5.7) - 2026-12-09
 
 ### What's Changed
